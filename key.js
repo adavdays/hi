@@ -1,0 +1,1 @@
+const PLANTNET_KEY = "2b10VZIAnf525xv32KneaPap";

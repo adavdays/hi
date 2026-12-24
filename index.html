@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Invasive Plant Checker</title>
+<title>Invasive Plant Checker: identify invasive plants from a photo</title>
+<meta name="description" content="Upload a plant photo to identify it and check it against Virginia's invasive plant list.">
 <style>
 :root{--bg:#f6f7f2;--card:#fff;--text:#1d2a1f;--muted:#5d6b5f;--line:#d9dfd3;--accent:#2f6b3a;--onaccent:#fff;--bad:#b3261e;--badbg:#fde8e6;--ok:#1d6b3a;--okbg:#e3f3e7;--warn:#8a5a00;--warnbg:#fff1d6;--info:#2b5a8a;--infobg:#e4eef8;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -42,10 +43,8 @@ p{margin:0}ul{margin:0;padding-left:20px}
 <body>
 <main>
   <h1>🌿 Invasive Plant Checker</h1>
-  <p class="sub">Upload a plant photo to identify it and see if it's invasive in your region.</p>
+  <p class="sub">Upload a plant photo to identify it and check it against Virginia's invasive plant list.</p>
   <div class="card">
-    <label for="region">Region</label>
-    <input type="text" id="region" value="Northern Virginia, USA">
     <div id="drop">Tap to take or choose a photo</div>
     <input type="file" id="file" accept="image/*" hidden>
     <canvas id="view"></canvas>
@@ -60,26 +59,24 @@ p{margin:0}ul{margin:0;padding-left:20px}
     <button id="go" disabled>Identify plant</button>
   </div>
   <div id="out"></div>
-  <p class="note">AI identification from a photo can be wrong. Confirm with your local extension office before removing a plant, and never eat a plant based on this result.</p>
+  <p class="note">AI identification from a photo can be wrong. Confirm with your local extension office before removing a plant, and never eat a plant based on this result. Photos are sent to Pl@ntNet for identification. Powered by Pl@ntNet. Invasive ranks: Virginia DCR list, September 2024.</p>
 </main>
+<script src="key.js"></script>
 <script>
+const RANKS = {"Ailanthus altissima": "High", "Aldrovanda vesiculosa": "High", "Alliaria petiolata": "High", "Alternanthera philoxeroides": "High", "Ampelopsis glandulosa": "High", "Ampelopsis brevipedunculata": "High", "Arum italicum": "High", "Carex kobomugi": "High", "Celastrus orbiculatus": "High", "Centaurea stoebe": "High", "Cirsium arvense": "High", "Citrus trifoliata": "High", "Dioscorea polystachya": "High", "Elaeagnus umbellata": "High", "Euonymus alatus": "High", "Ficaria verna": "High", "Hydrilla verticillata": "High", "Imperata cylindrica": "High", "Iris pseudacorus": "High", "Lespedeza cuneata": "High", "Ligustrum sinense": "High", "Lonicera japonica": "High", "Lonicera maackii": "High", "Lonicera morrowii": "High", "Ludwigia hexapetala": "High", "Ludwigia peploides": "High", "Lythrum salicaria": "High", "Microstegium vimineum": "High", "Murdannia keisak": "High", "Myriophyllum aquaticum": "High", "Myriophyllum spicatum": "High", "Oplismenus undulatifolius": "High", "Oshuna crassipes": "High", "Pontederia crassipes": "High", "Eichhornia crassipes": "High", "Persicaria perfoliata": "High", "Phragmites australis": "High", "Pueraria montana": "High", "Reynoutria japonica": "High", "Fallopia japonica": "High", "Rosa multiflora": "High", "Rubus phoenicolasius": "High", "Sorghum halepense": "High", "Trapa bispinosa": "High", "Triadica sebifera": "High", "Tripidium ravennae": "High", "Urtica dioica": "High", "Vitex rotundifolia": "High", "Acer platanoides": "Medium", "Acetosa acetosella": "Medium", "Rumex acetosella": "Medium", "Agrostis capillaris": "Medium", "Akebia quinata": "Medium", "Albizia julibrissin": "Medium", "Arthraxon hispidus": "Medium", "Berberis thunbergii": "Medium", "Cenchrus purpurascens": "Medium", "Cirsium vulgare": "Medium", "Clematis terniflora": "Medium", "Corydalis incisa": "Medium", "Dipsacus fullonum": "Medium", "Egeria densa": "Medium", "Euonymus fortunei": "Medium", "Glechoma hederacea": "Medium", "Hedera helix": "Medium", "Heracleum mantegazzianum": "Medium", "Holcus lanatus": "Medium", "Humulus japonicus": "Medium", "Humulus scandens": "Medium", "Ipomoea aquatica": "Medium", "Ligustrum obtusifolium": "Medium", "Lonicera tatarica": "Medium", "Lysimachia nummularia": "Medium", "Mahonia bealei": "Medium", "Berberis bealei": "Medium", "Miscanthus sinensis": "Medium", "Najas minor": "Medium", "Paulownia tomentosa": "Medium", "Persicaria longiseta": "Medium", "Phyllostachys aurea": "Medium", "Poa compressa": "Medium", "Poa trivialis": "Medium", "Potamogeton crispus": "Medium", "Pyrus calleryana": "Medium", "Rhodotypos scandens": "Medium", "Salvinia molesta": "Medium", "Solanum viarum": "Medium", "Spiraea japonica": "Medium", "Stellaria media": "Medium", "Veronica hederifolia": "Medium", "Viburnum dilatatum": "Medium", "Wisteria sinensis": "Medium", "Buddleja davidii": "Low", "Commelina communis": "Low", "Elaeagnus pungens": "Low", "Lespedeza bicolor": "Low", "Lonicera fragrantissima": "Low", "Melia azedarach": "Low", "Morus alba": "Low", "Nandina domestica": "Low", "Perilla frutescens": "Low", "Phleum pratense": "Low", "Populus alba": "Low", "Rumex crispus": "Low", "Securigera varia": "Low", "Trapa natans": "Low", "Ulmus pumila": "Low", "Vinca major": "Low", "Vinca minor": "Low", "Wisteria floribunda": "Low"};
 const $=id=>document.getElementById(id);
-let blob=null,sample=null;
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const list=a=>Array.isArray(a)&&a.length?"<ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<p>—</p>";
 
-(async()=>{
-  try{sample=await claude.use("sample");}catch(e){}
-  if(!sample){$("out").innerHTML='<div class="card err">AI analysis isn\u2019t available in this view. Open the page from claude.ai while signed in.</div>';}
-  update();
-})();
-function update(){$("go").disabled=!(src&&sample);}
+function update(){$("go").disabled=!src;}
 
 $("drop").onclick=()=>$("file").click();
 let src=null,base=null,W=0,H=0,lo=0,hi=255,raf=0;
 $("file").onchange=e=>{
   const f=e.target.files[0]; if(!f)return;
+  $("out").innerHTML="";
   const img=new Image();
+  img.onerror=()=>{$("out").innerHTML='<div class="card err">That photo couldn’t be opened. Try a JPG or PNG.</div>';};
   img.onload=()=>{
     const s=Math.min(1,1280/Math.max(img.width,img.height));
     W=Math.round(img.width*s);H=Math.round(img.height*s);
@@ -90,6 +87,7 @@ $("file").onchange=e=>{
     $("drop").textContent="Change photo";resetFx();update();
   };
   img.src=URL.createObjectURL(f);
+  e.target.value="";
 };
 function setSliders(b,c,s,h){$("b").value=b;$("c").value=c;$("s").value=s;$("h").value=h;}
 function resetFx(){lo=0;hi=255;setSliders(0,0,0,0);apply();}
@@ -134,61 +132,37 @@ $("cmp").addEventListener("pointerdown",show);
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>$("cmp").addEventListener(ev,apply));
 
 $("go").onclick=async()=>{
-  const region=$("region").value.trim()||"Northern Virginia, USA";
   $("go").disabled=true;$("go").textContent="Analyzing…";$("out").innerHTML="";
   apply();
-  blob=await new Promise(res=>$("view").toBlob(res,"image/jpeg",.88));
-  $("out").innerHTML='<div class="card">Analyzing your photo… this can take up to a minute. If a permission prompt appears, choose Allow.</div>';
-  const prompt=`You are a botanist and invasive-species expert. Identify the plant in the attached photo and assess it for this region: ${region}.
-Return ONLY JSON (no markdown) with keys:
-"common_name", "scientific_name", "confidence" ("high"|"medium"|"low"), "confidence_note" (what features you used or what's unclear),
-"status" ("invasive"|"native"|"non-native"|"unknown") for the region, "status_detail" (1-2 sentences, cite listings like state invasive plant lists if you know them),
-"what_it_does" (2-4 sentences: growth habit, ecological role, effects on other plants/wildlife/ecosystem),
-"risks" (array of short strings: toxicity, skin irritation, harm to people/pets, etc., empty if none),
-"lookalikes" (array of similar species, noting native vs invasive),
-"what_to_do" (array of short practical steps, e.g. removal or native alternatives),
-"not_a_plant" (true if the image has no identifiable plant).`;
+  $("out").innerHTML='<div class="card">Analyzing your photo… one moment.</div>';
   try{
-    const lim=await sample.limits();
-    if(!lim||!lim.images)throw{code:"images_unavailable"};
-    let r;
-    try{r=await sample.json(prompt,{images:[blob],modelTier:"default",cache:false});}
-    catch(e){
-      const m=e&&e.text&&e.text.match(/\{[\s\S]*\}/);
-      if(e&&e.code==="invalid_json"&&m){r=JSON.parse(m[0]);}else throw e;
-    }
-    render(r);
+    if(typeof PLANTNET_KEY!=="string"||PLANTNET_KEY.startsWith("PASTE"))throw new Error("The site’s key isn’t set up yet.");
+    const form=new FormData();
+    form.append("images",await new Promise(ok=>$("view").toBlob(ok,"image/jpeg",.88)),"plant.jpg");
+    form.append("organs","auto");
+    const res=await fetch("https://my-api.plantnet.org/v2/identify/all?nb-results=3&api-key="+encodeURIComponent(PLANTNET_KEY),{method:"POST",body:form})
+      .catch(()=>{throw new Error("Couldn’t reach Pl@ntNet. Check your connection and the authorized domain.");});
+    if(res.status===404)throw new Error("No plant recognized. Try a closer photo of a leaf or flower.");
+    if(res.status===429)throw new Error("Today’s free identifications are used up. Try again tomorrow.");
+    if(!res.ok)throw new Error("Identification is unavailable ("+res.status+").");
+    const data={results:(await res.json()).results.slice(0,3).map(({score,species})=>{
+      const name=species.scientificNameWithoutAuthor;
+      const key=name.replace("×","").split(/\s+/).slice(0,2).join(" ");
+      return {score,name,common:species.commonNames?.[0]||name,rank:RANKS[key]||null};
+    })};
+    render(data);
   }catch(e){
-    const code=(e&&e.code)||"unknown";
-    const msg={
-      not_granted:"Claude wasn’t allowed to run. Reload the page and choose Allow when asked.",
-      images_unavailable:"This view can’t send images to Claude. Open the page directly from claude.ai (not an embedded or shared copy) and make sure you’re signed in.",
-      image_rejected:"That image couldn’t be used. Try a JPG or PNG photo.",
-      rate_limited:"Usage limit reached. Try again in a bit.",
-      session_expired:"Your session expired. Sign in again and reload.",
-      refused:"Claude declined to analyze that image. Try a different photo.",
-      invalid_json:"Claude’s reply couldn’t be read. Tap Identify again.",
-      empty_completion:"No answer came back. Tap Identify again.",
-      upstream_error:"Temporary connection problem. Tap Identify again."
-    }[code]||"Something went wrong.";
-    $("out").innerHTML='<div class="card err">'+esc(msg)+' <span class="note">(error: '+esc(code)+(e&&e.message?" – "+esc(String(e.message).slice(0,160)):"")+')</span></div>';
+    $("out").innerHTML='<div class="card err">'+esc(e.message)+'</div>';
   }
   $("go").textContent="Identify plant";update();
 };
 
 function render(r){
-  if(r.not_a_plant){$("out").innerHTML='<div class="card">I couldn\u2019t find an identifiable plant in that photo. Try a closer, well-lit shot of the leaves, flowers or fruit.</div>';return;}
-  const m={invasive:["invasive","⚠️ Invasive here"],native:["native","✅ Native here"],"non-native":["nonnative","Non-native, not known invasive"],unknown:["unknown","Status unclear"]}[r.status]||["unknown","Status unclear"];
-  $("out").innerHTML=`<div class="card">
-    <span class="badge ${m[0]}">${m[1]}</span>
-    <h2>${esc(r.common_name)}</h2><p class="sci">${esc(r.scientific_name)} · ${esc(r.confidence)} confidence</p>
-    <p>${esc(r.status_detail)}</p>
-    <h3>What it does</h3><p>${esc(r.what_it_does)}</p>
-    <h3>Risks</h3>${list(r.risks)}
-    <h3>Look-alikes</h3>${list(r.lookalikes)}
-    <h3>What to do</h3>${list(r.what_to_do)}
-    <h3>Identification notes</h3><p class="note">${esc(r.confidence_note)}</p>
-  </div>`;
+  $("out").innerHTML=r.results.map((p,i)=>{
+    const b=p.rank?["invasive","⚠️ On Virginia’s invasive list: "+p.rank+" rank"]:["unknown","Not found on Virginia’s invasive list"];
+    return `<div class="card"><p class="note">${i?"Other possibility":"Best match"} · ${Math.round(p.score*100)}% match score</p>
+    <span class="badge ${b[0]}">${b[1]}</span><h2>${esc(p.common)}</h2><p class="sci">${esc(p.name)}</p></div>`;
+  }).join("")+'<div class="card note">A low score means the match is doubtful. Not being listed does not mean a plant is native or safe.</div>';
 }
 </script>
 </body>
