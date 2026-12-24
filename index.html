@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invasive Plant Checker</title>
+<style>
+:root{--bg:#f6f7f2;--card:#fff;--text:#1d2a1f;--muted:#5d6b5f;--line:#d9dfd3;--accent:#2f6b3a;--onaccent:#fff;--bad:#b3261e;--badbg:#fde8e6;--ok:#1d6b3a;--okbg:#e3f3e7;--warn:#8a5a00;--warnbg:#fff1d6;--info:#2b5a8a;--infobg:#e4eef8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141a15;--card:#1e271f;--text:#e8efe6;--muted:#a0ae9f;--line:#33402f;--accent:#6cc27c;--onaccent:#0f1a11;--bad:#ff9b92;--badbg:#3d1f1c;--ok:#8fdaa0;--okbg:#1c3523;--warn:#f2c36b;--warnbg:#3a2d12;--info:#9cc5ef;--infobg:#1d2e42}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#141a15;--card:#1e271f;--text:#e8efe6;--muted:#a0ae9f;--line:#33402f;--accent:#6cc27c;--onaccent:#0f1a11;--bad:#ff9b92;--badbg:#3d1f1c;--ok:#8fdaa0;--okbg:#1c3523;--warn:#f2c36b;--warnbg:#3a2d12;--info:#9cc5ef;--infobg:#1d2e42}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input[type=text]{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--muted);margin-top:14px}
+#drop:hover{border-color:var(--accent)}
+#preview{max-width:100%;max-height:320px;border-radius:10px;display:none;margin:14px auto 0}
+button{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--onaccent);font:600 1rem system-ui;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#view{max-width:100%;max-height:340px;border-radius:10px;display:none;margin:14px auto 0}
+#tools{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#tools .sl{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:8px;margin:6px 0}
+#tools .sl label{margin:0}#tools input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{margin:0;background:var(--bg);color:var(--text);border:1px solid var(--line);padding:9px;font-size:.9rem}
+.row button.pri{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.95rem}
+.invasive{background:var(--badbg);color:var(--bad)}.native{background:var(--okbg);color:var(--ok)}
+.nonnative{background:var(--warnbg);color:var(--warn)}.unknown{background:var(--infobg);color:var(--info)}
+h2{font-size:1.25rem;margin:10px 0 0}.sci{font-style:italic;color:var(--muted);margin:0 0 8px}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 4px}
+p{margin:0}ul{margin:0;padding-left:20px}
+.note{font-size:.85rem;color:var(--muted)}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🌿 Invasive Plant Checker</h1>
+  <p class="sub">Upload a plant photo to identify it and see if it's invasive in your region.</p>
+  <div class="card">
+    <label for="region">Region</label>
+    <input type="text" id="region" value="Northern Virginia, USA">
+    <div id="drop">Tap to take or choose a photo</div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <canvas id="view"></canvas>
+    <div id="tools">
+      <div class="row"><button class="pri" id="auto">✨ Auto-enhance</button><button id="cmp">Hold: original</button><button id="rst">Reset</button></div>
+      <div class="sl"><label for="b">Brightness</label><input type="range" id="b" min="-50" max="50" value="0"></div>
+      <div class="sl"><label for="c">Contrast</label><input type="range" id="c" min="-50" max="100" value="0"></div>
+      <div class="sl"><label for="s">Color</label><input type="range" id="s" min="-100" max="100" value="0"></div>
+      <div class="sl"><label for="h">Sharpness</label><input type="range" id="h" min="0" max="100" value="0"></div>
+      <p class="note">The enhanced version is what gets analyzed.</p>
+    </div>
+    <button id="go" disabled>Identify plant</button>
+  </div>
+  <div id="out"></div>
+  <p class="note">AI identification from a photo can be wrong. Confirm with your local extension office before removing a plant, and never eat a plant based on this result.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let blob=null,sample=null;
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const list=a=>Array.isArray(a)&&a.length?"<ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"<p>—</p>";
+
+(async()=>{
+  try{sample=await claude.use("sample");}catch(e){}
+  if(!sample){$("out").innerHTML='<div class="card err">AI analysis isn\u2019t available in this view. Open the page from claude.ai while signed in.</div>';}
+  update();
+})();
+function update(){$("go").disabled=!(src&&sample);}
+
+$("drop").onclick=()=>$("file").click();
+let src=null,base=null,W=0,H=0,lo=0,hi=255,raf=0;
+$("file").onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const s=Math.min(1,1280/Math.max(img.width,img.height));
+    W=Math.round(img.width*s);H=Math.round(img.height*s);
+    const c=$("view");c.width=W;c.height=H;
+    const x=c.getContext("2d");x.drawImage(img,0,0,W,H);
+    base=x.getImageData(0,0,W,H);src=true;
+    c.style.display="block";$("tools").style.display="block";
+    $("drop").textContent="Change photo";resetFx();update();
+  };
+  img.src=URL.createObjectURL(f);
+};
+function setSliders(b,c,s,h){$("b").value=b;$("c").value=c;$("s").value=s;$("h").value=h;}
+function resetFx(){lo=0;hi=255;setSliders(0,0,0,0);apply();}
+function autoFx(){
+  const hist=new Uint32Array(256),n=W*H,d=base.data;
+  for(let i=0;i<d.length;i+=4)hist[Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2])]++;
+  let a=0;lo=0;hi=255;
+  for(let v=0;v<256;v++){a+=hist[v];if(a>=n*.01){lo=v;break;}}
+  a=0;for(let v=255;v>=0;v--){a+=hist[v];if(a>=n*.01){hi=v;break;}}
+  if(hi-lo<40){lo=0;hi=255;}
+  setSliders(0,10,25,40);apply();
+}
+function apply(){
+  if(!base)return;
+  const B=+$("b").value*2.55,C=1+$("c").value/100,S=1+$("s").value/100,Hs=$("h").value/50,k=255/(hi-lo);
+  const d=new Uint8ClampedArray(base.data);
+  for(let i=0;i<d.length;i+=4){
+    let r=(d[i]-lo)*k,g=(d[i+1]-lo)*k,b=(d[i+2]-lo)*k;
+    const l=.299*r+.587*g+.114*b;
+    r=l+(r-l)*S;g=l+(g-l)*S;b=l+(b-l)*S;
+    d[i]=(r-128)*C+128+B;d[i+1]=(g-128)*C+128+B;d[i+2]=(b-128)*C+128+B;
+  }
+  let out=d;
+  if(Hs>0){
+    out=new Uint8ClampedArray(d);
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+      const p=(y*W+x)*4;
+      for(let ch=0;ch<3;ch++){
+        const q=p+ch;
+        const bl=(d[q-4-W*4]+d[q-W*4]+d[q+4-W*4]+d[q-4]+d[q]+d[q+4]+d[q-4+W*4]+d[q+W*4]+d[q+4+W*4])/9;
+        out[q]=d[q]+Hs*(d[q]-bl)*1.5;
+      }
+    }
+  }
+  $("view").getContext("2d").putImageData(new ImageData(out,W,H),0,0);
+}
+const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(apply);};
+["b","c","s","h"].forEach(id=>$(id).addEventListener("input",sched));
+$("auto").onclick=autoFx;$("rst").onclick=resetFx;
+const show=()=>base&&$("view").getContext("2d").putImageData(base,0,0);
+$("cmp").addEventListener("pointerdown",show);
+["pointerup","pointerleave","pointercancel"].forEach(ev=>$("cmp").addEventListener(ev,apply));
+
+$("go").onclick=async()=>{
+  const region=$("region").value.trim()||"Northern Virginia, USA";
+  $("go").disabled=true;$("go").textContent="Analyzing…";$("out").innerHTML="";
+  apply();
+  blob=await new Promise(res=>$("view").toBlob(res,"image/jpeg",.88));
+  $("out").innerHTML='<div class="card">Analyzing your photo… this can take up to a minute. If a permission prompt appears, choose Allow.</div>';
+  const prompt=`You are a botanist and invasive-species expert. Identify the plant in the attached photo and assess it for this region: ${region}.
+Return ONLY JSON (no markdown) with keys:
+"common_name", "scientific_name", "confidence" ("high"|"medium"|"low"), "confidence_note" (what features you used or what's unclear),
+"status" ("invasive"|"native"|"non-native"|"unknown") for the region, "status_detail" (1-2 sentences, cite listings like state invasive plant lists if you know them),
+"what_it_does" (2-4 sentences: growth habit, ecological role, effects on other plants/wildlife/ecosystem),
+"risks" (array of short strings: toxicity, skin irritation, harm to people/pets, etc., empty if none),
+"lookalikes" (array of similar species, noting native vs invasive),
+"what_to_do" (array of short practical steps, e.g. removal or native alternatives),
+"not_a_plant" (true if the image has no identifiable plant).`;
+  try{
+    const lim=await sample.limits();
+    if(!lim||!lim.images)throw{code:"images_unavailable"};
+    let r;
+    try{r=await sample.json(prompt,{images:[blob],modelTier:"default",cache:false});}
+    catch(e){
+      const m=e&&e.text&&e.text.match(/\{[\s\S]*\}/);
+      if(e&&e.code==="invalid_json"&&m){r=JSON.parse(m[0]);}else throw e;
+    }
+    render(r);
+  }catch(e){
+    const code=(e&&e.code)||"unknown";
+    const msg={
+      not_granted:"Claude wasn’t allowed to run. Reload the page and choose Allow when asked.",
+      images_unavailable:"This view can’t send images to Claude. Open the page directly from claude.ai (not an embedded or shared copy) and make sure you’re signed in.",
+      image_rejected:"That image couldn’t be used. Try a JPG or PNG photo.",
+      rate_limited:"Usage limit reached. Try again in a bit.",
+      session_expired:"Your session expired. Sign in again and reload.",
+      refused:"Claude declined to analyze that image. Try a different photo.",
+      invalid_json:"Claude’s reply couldn’t be read. Tap Identify again.",
+      empty_completion:"No answer came back. Tap Identify again.",
+      upstream_error:"Temporary connection problem. Tap Identify again."
+    }[code]||"Something went wrong.";
+    $("out").innerHTML='<div class="card err">'+esc(msg)+' <span class="note">(error: '+esc(code)+(e&&e.message?" – "+esc(String(e.message).slice(0,160)):"")+')</span></div>';
+  }
+  $("go").textContent="Identify plant";update();
+};
+
+function render(r){
+  if(r.not_a_plant){$("out").innerHTML='<div class="card">I couldn\u2019t find an identifiable plant in that photo. Try a closer, well-lit shot of the leaves, flowers or fruit.</div>';return;}
+  const m={invasive:["invasive","⚠️ Invasive here"],native:["native","✅ Native here"],"non-native":["nonnative","Non-native, not known invasive"],unknown:["unknown","Status unclear"]}[r.status]||["unknown","Status unclear"];
+  $("out").innerHTML=`<div class="card">
+    <span class="badge ${m[0]}">${m[1]}</span>
+    <h2>${esc(r.common_name)}</h2><p class="sci">${esc(r.scientific_name)} · ${esc(r.confidence)} confidence</p>
+    <p>${esc(r.status_detail)}</p>
+    <h3>What it does</h3><p>${esc(r.what_it_does)}</p>
+    <h3>Risks</h3>${list(r.risks)}
+    <h3>Look-alikes</h3>${list(r.lookalikes)}
+    <h3>What to do</h3>${list(r.what_to_do)}
+    <h3>Identification notes</h3><p class="note">${esc(r.confidence_note)}</p>
+  </div>`;
+}
+</script>
+</body>
+</html>
